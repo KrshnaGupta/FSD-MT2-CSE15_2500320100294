@@ -1,0 +1,64 @@
+const express = require("express");
+const router = express.Router();
+const Order = require("../models/Order");
+const Product = require("../models/Product");
+
+router.post("/", async (req, res) => {
+    try {
+        let totalAmount = 0;
+        let orderProducts = [];
+
+        for (const item of req.body.products) {
+            const product = await Product.findById(item.productId);
+
+            if (!product)
+                return res.status(404).json({ message: "Product not found" });
+
+            if (item.quantity <= 0 || product.stock < item.quantity)
+                return res.status(400).json({ message: "Insufficient stock" });
+
+            totalAmount += product.price * item.quantity;
+
+            orderProducts.push({
+                productId: product._id,
+                productName: product.productName,
+                price: product.price,
+                quantity: item.quantity
+            });
+        }
+
+        for (const item of orderProducts) {
+            await Product.findByIdAndUpdate(item.productId, {
+                $inc: { stock: -item.quantity }
+            });
+        }
+
+        const order = await Order.create({
+            userName: req.body.userName,
+            products: orderProducts,
+            totalAmount
+        });
+
+        res.status(201).json(order);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+router.get("/", async (req, res) => {
+    res.json(await Order.find().populate("products.productId"));
+});
+
+router.get("/:id", async (req, res) => {
+    res.json(await Order.findById(req.params.id));
+});
+
+router.put("/:id/status", async (req, res) => {
+    res.json(await Order.findByIdAndUpdate(
+        req.params.id,
+        { orderStatus: req.body.orderStatus },
+        { new: true }
+    ));
+});
+
+module.exports = router;
