@@ -1,0 +1,57 @@
+
+const express = require('express');
+const mongoose = require('mongoose');
+
+const app = express();
+app.use(express.json());
+
+
+mongoose.connect('mongodb://127.0.0.1:27017/ecommerce');
+
+
+const Product = mongoose.model('Product', {
+    productName: String,
+    category: String,
+    price: Number,
+    stock: Number,
+    description: String,
+    createdAt: {
+        type: Date,
+        default: Date.now
+    }
+});
+
+app.post('/api/products', async (req, res) => {
+    const data = await Product.create(req.body);
+    res.json(data);
+});
+
+
+app.get('/api/products', async (req, res) => {
+    const data = await Product.find();
+    res.json(data);
+});
+
+
+app.get('/api/products/:id', async (req, res) => {
+    const data = await Product.findById(req.params.id);
+    res.json(data);
+});
+
+
+app.put('/api/products/:id', async (req, res) => {
+    const data = await Product.findByIdAndUpdate(
+        req.params.id,
+        req.body,
+        { new: true }
+    );
+    res.json(data);
+});
+app.delete('/api/products/:id', async (req, res) => {
+    await Product.findByIdAndDelete(req.params.id);
+    res.json({ message: "Product Deleted Successfully" });
+});
+
+app.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
