@@ -1,0 +1,22 @@
+const mongoose = require("mongoose");
+
+const Order = mongoose.model("Order", new mongoose.Schema({
+    userName: String,
+    products: [{
+        productId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Product"
+        },
+        productName: String,
+        price: Number,
+        quantity: Number
+    }],
+    totalAmount: Number,
+    orderStatus: {
+        type: String,
+        default: "Placed"
+    },
+    orderDate: { type: Date, default: Date.now }
+}));
+
+module.exports = Order;
